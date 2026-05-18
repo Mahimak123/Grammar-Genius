@@ -14,27 +14,25 @@ st.set_page_config(
 )
 
 # =========================================================
-# LOAD NLP TOOL
+# LOAD LANGUAGE TOOL
 # =========================================================
 
-class MockLanguageTool:
-    def __init__(self, lang):
-        pass
-    def check(self, text):
-        return []
-    def correct(self, text):
-        return text
+@st.cache_resource
+def load_tool():
+    # Use reliable Public API endpoint to avoid Java dependency on Render
+    return language_tool_python.LanguageTool('en-US', remote_server='https://api.languagetoolplus.com/')
 
-tool = MockLanguageTool('en-US')
+tool = load_tool()
 
 # =========================================================
 # CUSTOM CSS
 # =========================================================
 
 st.markdown("""
-<style>\n
+<style>
+
 /* =========================================================
-GOOGLE FONT: Outfit
+GOOGLE FONT
 ========================================================= */
 
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
@@ -44,15 +42,16 @@ html, body, [class*="css"] {
 }
 
 /* =========================================================
-ANIMATED BACKGROUND
+BACKGROUND
 ========================================================= */
 
 .stApp {
-    background-color: #050505;
+    background: #050505;
     overflow: hidden;
 }
 
-.stApp::before, .stApp::after {
+.stApp::before,
+.stApp::after {
     content: '';
     position: fixed;
     width: 600px;
@@ -77,13 +76,19 @@ ANIMATED BACKGROUND
 }
 
 @keyframes float {
-    0% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(100px, 100px) scale(1.1); }
-    100% { transform: translate(-50px, 150px) scale(0.9); }
+    0% {
+        transform: translate(0,0) scale(1);
+    }
+    50% {
+        transform: translate(100px,100px) scale(1.1);
+    }
+    100% {
+        transform: translate(-50px,150px) scale(0.9);
+    }
 }
 
 /* =========================================================
-HIDE STREAMLIT BRANDING
+HIDE STREAMLIT
 ========================================================= */
 
 #MainMenu {
@@ -109,50 +114,46 @@ MAIN CONTAINER
 }
 
 /* =========================================================
-PREMIUM GLASS EFFECT
+GLASS EFFECT
 ========================================================= */
 
 .glass {
-    background: rgba(20, 20, 25, 0.4);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    border-left: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(20,20,25,0.4);
+    border: 1px solid rgba(255,255,255,0.05);
     backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
     border-radius: 24px;
     padding: 40px;
-    box-shadow: 
+    box-shadow:
         0 20px 40px rgba(0,0,0,0.4),
         inset 0 0 0 1px rgba(255,255,255,0.05);
 }
 
 /* =========================================================
-TITLE & SUBTITLE
+TITLE
 ========================================================= */
 
 .main-title {
     text-align: center;
     font-size: 4.5rem;
     font-weight: 800;
-    line-height: 1.2;
     background: linear-gradient(to right, #a855f7, #06b6d4, #a855f7);
     background-size: 200% auto;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     margin-bottom: 10px;
     animation: gradientFlow 5s linear infinite;
-    filter: drop-shadow(0 0 20px rgba(168, 85, 247, 0.3));
 }
 
 @keyframes gradientFlow {
-    to { background-position: 200% center; }
+    to {
+        background-position: 200% center;
+    }
 }
 
 .subtitle {
     text-align: center;
     color: #94a3b8;
-    font-size: 1.25rem;
-    font-weight: 400;
+    font-size: 1.2rem;
     margin-bottom: 40px;
 }
 
@@ -161,27 +162,23 @@ TEXT AREA
 ========================================================= */
 
 .stTextArea textarea {
-    background: rgba(10, 10, 15, 0.6) !important;
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    background: rgba(10,10,15,0.6) !important;
+    border: 1px solid rgba(255,255,255,0.1) !important;
     border-radius: 16px !important;
     color: #f8fafc !important;
     font-size: 1.1rem !important;
     padding: 20px !important;
-    transition: all 0.3s ease !important;
-    min-height: 200px !important;
-    box-shadow: inset 0 2px 4px rgba(0,0,0,0.2) !important;
+    min-height: 220px !important;
 }
 
 .stTextArea textarea:focus {
     border-color: #8b5cf6 !important;
-    background: rgba(15, 15, 20, 0.8) !important;
-    box-shadow: 
-        inset 0 2px 4px rgba(0,0,0,0.2),
-        0 0 0 4px rgba(139, 92, 246, 0.1) !important;
+    box-shadow:
+        0 0 0 4px rgba(139,92,246,0.1) !important;
 }
 
 /* =========================================================
-BUTTONS
+BUTTON
 ========================================================= */
 
 .stButton button {
@@ -193,41 +190,17 @@ BUTTONS
     color: white;
     font-size: 1.1rem;
     font-weight: 600;
-    letter-spacing: 0.5px;
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
-    position: relative;
-    overflow: hidden;
-    z-index: 1;
-}
-
-.stButton button::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: linear-gradient(135deg, #06b6d4 0%, #8b5cf6 100%);
-    z-index: -1;
-    transition: opacity 0.4s ease;
-    opacity: 0;
+    transition: 0.3s;
+    box-shadow: 0 4px 15px rgba(139,92,246,0.3);
 }
 
 .stButton button:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(139, 92, 246, 0.5);
-    border: none;
-    color: white;
-}
-
-.stButton button:hover::before {
-    opacity: 1;
-}
-
-.stButton button:active {
-    transform: translateY(1px);
+    box-shadow: 0 8px 25px rgba(139,92,246,0.5);
 }
 
 /* =========================================================
-METRIC CARDS
+METRIC CARD
 ========================================================= */
 
 .metric-card {
@@ -236,31 +209,17 @@ METRIC CARDS
     border-radius: 20px;
     padding: 24px;
     text-align: center;
-    transition: all 0.3s ease;
-}
-
-.metric-card:hover {
-    transform: translateY(-4px);
-    background: rgba(255,255,255,0.05);
-    border-color: rgba(139, 92, 246, 0.3);
-    box-shadow: 0 10px 20px rgba(0,0,0,0.2);
 }
 
 .metric-title {
     color: #94a3b8;
     font-size: 0.9rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    font-weight: 500;
 }
 
 .metric-value {
-    font-size: 2.2rem;
+    font-size: 2rem;
     font-weight: 700;
-    margin-top: 8px;
-    background: linear-gradient(135deg, #e2e8f0, #94a3b8);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: white;
 }
 
 /* =========================================================
@@ -268,18 +227,14 @@ RESULT BOX
 ========================================================= */
 
 .result-box {
-    background: rgba(16, 185, 129, 0.1);
-    border: 1px solid rgba(16, 185, 129, 0.2);
+    background: rgba(16,185,129,0.1);
+    border: 1px solid rgba(16,185,129,0.2);
     border-radius: 16px;
     padding: 20px;
     margin-top: 24px;
     color: #34d399;
-    font-size: 1.25rem;
-    font-weight: 600;
+    font-size: 1.2rem;
     text-align: center;
-    animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    opacity: 0;
-    transform: translateY(20px);
 }
 
 /* =========================================================
@@ -287,16 +242,14 @@ CORRECTED BOX
 ========================================================= */
 
 .corrected-box {
-    background: rgba(30, 41, 59, 0.5);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    background: rgba(30,41,59,0.5);
     border-left: 4px solid #10b981;
     padding: 24px;
     border-radius: 16px;
     margin-top: 20px;
     font-size: 1.1rem;
-    line-height: 1.7;
+    line-height: 1.8;
     color: #f1f5f9;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
 }
 
 /* =========================================================
@@ -304,44 +257,12 @@ ERROR CARD
 ========================================================= */
 
 .error-card {
-    background: rgba(239, 68, 68, 0.05);
-    border: 1px solid rgba(239, 68, 68, 0.1);
+    background: rgba(239,68,68,0.05);
     border-left: 4px solid #ef4444;
     border-radius: 12px;
-    padding: 16px 20px;
+    padding: 16px;
     margin-top: 16px;
     color: #fca5a5;
-    animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    opacity: 0;
-    transform: translateY(20px);
-}
-
-.error-card b {
-    color: #ef4444;
-}
-
-/* =========================================================
-INFO BOX
-========================================================= */
-
-.stInfo {
-    border-radius: 16px !important;
-    background: rgba(56, 189, 248, 0.05) !important;
-    border: 1px solid rgba(56, 189, 248, 0.1) !important;
-    color: #bae6fd !important;
-}
-
-.stInfo p { color: #bae6fd !important; }
-
-/* =========================================================
-ANIMATION
-========================================================= */
-
-@keyframes fadeUp {
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
 }
 
 /* =========================================================
@@ -350,15 +271,10 @@ SIDEBAR
 
 [data-testid="stSidebar"] {
     background-color: #0a0a0f;
-    border-right: 1px solid rgba(255,255,255,0.05);
 }
 
 [data-testid="stSidebar"] * {
     color: #e2e8f0 !important;
-}
-
-[data-testid="stSidebar"] hr {
-    border-color: rgba(255,255,255,0.05);
 }
 
 /* =========================================================
@@ -369,7 +285,7 @@ FOOTER
     text-align: center;
     margin-top: 40px;
     color: #64748b;
-    font-size: 0.875rem;
+    font-size: 0.9rem;
 }
 
 /* =========================================================
@@ -377,11 +293,17 @@ RESPONSIVE
 ========================================================= */
 
 @media (max-width: 768px) {
-    .main-title { font-size: 2.5rem; }
-    .subtitle { font-size: 1rem; }
-    .glass { padding: 20px; }
+
+    .main-title {
+        font-size: 2.5rem;
+    }
+
+    .glass {
+        padding: 20px;
+    }
 }
-\n</style>
+
+</style>
 """, unsafe_allow_html=True)
 
 # =========================================================
@@ -404,7 +326,6 @@ with st.sidebar:
     - Spelling correction
     - Punctuation fixing
     - Writing enhancement
-    - AI suggestions
     """)
 
     st.markdown("---")
@@ -423,13 +344,13 @@ with st.sidebar:
     st.success("✨ Smart Writing Assistant")
 
 # =========================================================
-# MAIN GLASS CONTAINER
+# MAIN CONTAINER
 # =========================================================
 
 st.markdown("<div class='glass'>", unsafe_allow_html=True)
 
 # =========================================================
-# HEADER
+# TITLE
 # =========================================================
 
 st.markdown("""
@@ -469,34 +390,24 @@ with col2:
     """, unsafe_allow_html=True)
 
 st.write("")
-st.write("")
 
 # =========================================================
 # EXAMPLE BUTTONS
 # =========================================================
 
+def set_incorrect_example():
+    st.session_state.user_input = "He go to school everyday and dont likes homework."
+
+def set_correct_example():
+    st.session_state.user_input = "He goes to school every day and doesn't like homework."
+
 col1, col2 = st.columns(2)
 
 with col1:
-
-    if st.button("❌ Try Incorrect Example"):
-
-        st.session_state.example = (
-            "He go to school everyday and dont likes homework."
-        )
+    st.button("❌ Try Incorrect Example", on_click=set_incorrect_example)
 
 with col2:
-
-    if st.button("✅ Try Correct Example"):
-
-        st.session_state.example = (
-            "He goes to school every day and doesn't like homework."
-        )
-
-default_text = ""
-
-if "example" in st.session_state:
-    default_text = st.session_state.example
+    st.button("✅ Try Correct Example", on_click=set_correct_example)
 
 # =========================================================
 # TEXT AREA
@@ -504,13 +415,13 @@ if "example" in st.session_state:
 
 input_text = st.text_area(
     "✍️ Enter your text",
-    value=default_text,
+    key="user_input",
     height=220,
     placeholder="Type or paste your paragraph here..."
 )
 
 # =========================================================
-# TEXT STATS
+# STATS
 # =========================================================
 
 word_count = len(input_text.split())
@@ -527,7 +438,7 @@ with col2:
 st.write("")
 
 # =========================================================
-# CHECK GRAMMAR BUTTON
+# CHECK BUTTON
 # =========================================================
 
 if st.button("🚀 Check Grammar"):
@@ -540,72 +451,90 @@ if st.button("🚀 Check Grammar"):
 
         with st.spinner("🤖 AI is analyzing your text..."):
 
-            time.sleep(2)
+            time.sleep(1)
 
-            # Detect Errors
-            matches = tool.check(input_text)
+            try:
 
-            # Correct Text
-            corrected_text = tool.correct(input_text)
+                # Grammar Check
+                matches = tool.check(input_text)
 
-            # =================================================
-            # RESULT HEADER
-            # =================================================
+                # Correct Text
+                corrected_text = language_tool_python.utils.correct(
+                    input_text,
+                    matches
+                )
 
-            st.markdown("""
-            <div class='result-box'>
-            ✨ AI Analysis Completed Successfully
-            </div>
-            """, unsafe_allow_html=True)
+                # =================================================
+                # RESULT
+                # =================================================
 
-            # =================================================
-            # CORRECTED TEXT
-            # =================================================
+                st.markdown("""
+                <div class='result-box'>
+                ✨ AI Analysis Completed Successfully
+                </div>
+                """, unsafe_allow_html=True)
 
-            st.markdown(f"""
-            <div class='corrected-box'>
+                # =================================================
+                # CORRECTED TEXT
+                # =================================================
 
-            <b>✅ Corrected Text</b>
+                st.markdown(f"""
+                <div class='corrected-box'>
 
-            <br><br>
+                <b>✅ Corrected Text</b>
 
-            {corrected_text}
+                <br><br>
 
-            </div>
-            """, unsafe_allow_html=True)
+                {corrected_text}
 
-            # =================================================
-            # ERROR DETAILS
-            # =================================================
+                </div>
+                """, unsafe_allow_html=True)
 
-            if len(matches) > 0:
+                # =================================================
+                # DETECTED ISSUES
+                # =================================================
 
-                st.write("## ⚠️ Detected Issues")
+                if len(matches) > 0:
 
-                for match in matches[:8]:
+                    st.write("## ⚠️ Detected Issues")
 
-                    message = match.message
+                    for match in matches[:10]:
 
-                    replacements = ", ".join(match.replacements[:5])
+                        wrong_text = input_text[
+                            match.offset:
+                            match.offset + match.errorLength
+                        ]
 
-                    st.markdown(f"""
-                    <div class='error-card'>
+                        suggestions = ", ".join(
+                            match.replacements[:5]
+                        )
 
-                    <b>Issue:</b> {message}
+                        st.markdown(f"""
+                        <div class='error-card'>
 
-                    <br><br>
+                        <b>❌ Wrong Text:</b> {wrong_text}
 
-                    <b>Suggestions:</b> {replacements}
+                        <br><br>
 
-                    </div>
-                    """, unsafe_allow_html=True)
+                        <b>⚠️ Issue:</b> {match.message}
 
-            else:
+                        <br><br>
 
-                st.success("🎉 No grammar mistakes found.")
+                        <b>✅ Suggestions:</b> {suggestions}
+
+                        </div>
+                        """, unsafe_allow_html=True)
+
+                else:
+
+                    st.success("🎉 No grammar mistakes found.")
+
+            except Exception as e:
+
+                st.error(f"Error: {e}")
 
 # =========================================================
-# CLOSE GLASS CONTAINER
+# CLOSE CONTAINER
 # =========================================================
 
 st.markdown("</div>", unsafe_allow_html=True)
